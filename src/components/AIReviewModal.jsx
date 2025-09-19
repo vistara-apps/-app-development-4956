@@ -1,123 +1,193 @@
-import React from 'react';
-import { X, TrendingUp, AlertTriangle, CheckCircle, Lightbulb } from 'lucide-react';
+import React, { useState, useEffect } from 'react'
+import { useApp } from '../context/AppContext'
+import Dialog from './ui/Dialog'
+import Button from './ui/Button'
+import Badge from './ui/Badge'
+import { Sparkles, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react'
 
-const AIReviewModal = ({ isOpen, onClose, design, results }) => {
-  if (!isOpen || !results) return null;
+function AIReviewModal({ design, isOpen, onClose }) {
+  const { dispatch } = useApp()
+  const [analysisState, setAnalysisState] = useState('idle') // idle, analyzing, complete
+  const [analysisResults, setAnalysisResults] = useState(null)
+
+  useEffect(() => {
+    if (isOpen && design) {
+      startAnalysis()
+    }
+  }, [isOpen, design])
+
+  const startAnalysis = async () => {
+    setAnalysisState('analyzing')
+    
+    // Simulate AI analysis
+    await new Promise(resolve => setTimeout(resolve, 3000))
+    
+    const mockResults = {
+      overallScore: Math.floor(Math.random() * 30) + 70,
+      categories: [
+        { name: 'Accessibility', score: 85, issues: 2 },
+        { name: 'Visual Hierarchy', score: 92, issues: 1 },
+        { name: 'Color Contrast', score: 78, issues: 3 },
+        { name: 'Typography', score: 88, issues: 1 },
+        { name: 'User Flow', score: 94, issues: 0 },
+      ],
+      suggestions: [
+        'Increase color contrast ratio for button text to meet WCAG AA standards',
+        'Add focus indicators for keyboard navigation',
+        'Consider larger touch targets for mobile users (minimum 44px)',
+        'Implement consistent spacing using an 8px grid system',
+        'Add loading states for interactive elements'
+      ],
+      compliance: {
+        wcag: 'AA',
+        fintech: 'Compliant',
+        gdpr: 'Compliant'
+      }
+    }
+    
+    setAnalysisResults(mockResults)
+    setAnalysisState('complete')
+    
+    dispatch({ 
+      type: 'SET_AI_ANALYSIS', 
+      payload: { design: design.designId, results: mockResults }
+    })
+  }
 
   const getScoreColor = (score) => {
-    if (score >= 8.5) return 'text-green-400';
-    if (score >= 7) return 'text-yellow-400';
-    return 'text-red-400';
-  };
+    if (score >= 90) return 'text-accent'
+    if (score >= 80) return 'text-yellow-600'
+    return 'text-destructive'
+  }
 
-  const getScoreGradient = (score) => {
-    if (score >= 8.5) return 'from-green-500 to-emerald-500';
-    if (score >= 7) return 'from-yellow-500 to-orange-500';
-    return 'from-red-500 to-pink-500';
-  };
+  const getScoreBadge = (score) => {
+    if (score >= 90) return 'ok'
+    if (score >= 80) return 'warning'
+    return 'error'
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      
-      <div className="relative bg-white/10 backdrop-blur-md rounded-xl border border-white/20 w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fade-in">
-        <div className="sticky top-0 bg-white/10 backdrop-blur-md p-6 border-b border-white/20">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white">AI Analysis Results</h2>
-              <p className="text-white/70">{design.name}</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5 text-white" />
-            </button>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="AI UX Analysis"
+      className="max-w-2xl"
+    >
+      {analysisState === 'analyzing' && (
+        <div className="text-center py-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+            <Sparkles className="w-8 h-8 text-primary animate-pulse" />
+          </div>
+          <h3 className="text-lg font-semibold text-text-primary mb-2">
+            Analyzing Design
+          </h3>
+          <p className="text-text-secondary">
+            AI is reviewing {design?.name} for UX improvements...
+          </p>
+          <div className="mt-4 w-full bg-background rounded-full h-2">
+            <div className="bg-gradient-to-r from-primary to-accent h-2 rounded-full w-2/3 animate-pulse" />
           </div>
         </div>
+      )}
 
-        <div className="p-6 space-y-6">
-          {/* AI Score */}
-          <div className="text-center">
-            <div className={`text-4xl font-bold mb-2 bg-gradient-to-r ${getScoreGradient(results.score)} bg-clip-text text-transparent`}>
-              {results.score.toFixed(1)}/10
+      {analysisState === 'complete' && analysisResults && (
+        <div className="space-y-6">
+          {/* Overall Score */}
+          <div className="text-center p-6 bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg">
+            <div className={`text-4xl font-bold ${getScoreColor(analysisResults.overallScore)} mb-2`}>
+              {analysisResults.overallScore}%
             </div>
-            <div className="text-white/70">Overall UX Score</div>
-            <div className="w-full bg-white/10 rounded-full h-2 mt-3">
-              <div 
-                className={`h-2 rounded-full bg-gradient-to-r ${getScoreGradient(results.score)}`}
-                style={{ width: `${results.score * 10}%` }}
-              />
-            </div>
+            <p className="text-text-secondary">Overall UX Score</p>
+            <Badge variant={getScoreBadge(analysisResults.overallScore)} className="mt-2">
+              {analysisResults.overallScore >= 90 ? 'Excellent' : 
+               analysisResults.overallScore >= 80 ? 'Good' : 'Needs Improvement'}
+            </Badge>
           </div>
 
-          {/* Status Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-white/10 rounded-lg p-4 border border-white/20">
-              <div className="flex items-center space-x-2 mb-2">
-                {results.compliance === 'passed' ? (
-                  <CheckCircle className="w-5 h-5 text-green-400" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-yellow-400" />
-                )}
-                <span className="text-white font-medium">Compliance</span>
-              </div>
-              <div className={`text-sm ${results.compliance === 'passed' ? 'text-green-400' : 'text-yellow-400'}`}>
-                {results.compliance === 'passed' ? 'All checks passed' : 'Issues found'}
-              </div>
-            </div>
-
-            <div className="bg-white/10 rounded-lg p-4 border border-white/20">
-              <div className="flex items-center space-x-2 mb-2">
-                {results.accessibility === 'passed' ? (
-                  <CheckCircle className="w-5 h-5 text-green-400" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-yellow-400" />
-                )}
-                <span className="text-white font-medium">Accessibility</span>
-              </div>
-              <div className={`text-sm ${results.accessibility === 'passed' ? 'text-green-400' : 'text-yellow-400'}`}>
-                {results.accessibility === 'passed' ? 'WCAG compliant' : 'Needs attention'}
-              </div>
-            </div>
-          </div>
-
-          {/* Suggestions */}
+          {/* Category Breakdown */}
           <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <Lightbulb className="w-5 h-5 text-yellow-400" />
-              <h3 className="text-lg font-semibold text-white">AI Recommendations</h3>
-            </div>
-            
+            <h4 className="text-lg font-semibold text-text-primary mb-4">Category Breakdown</h4>
             <div className="space-y-3">
-              {results.suggestions.map((suggestion, index) => (
-                <div key={index} className="bg-white/10 rounded-lg p-4 border border-white/20">
-                  <div className="flex items-start space-x-3">
-                    <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 mt-0.5">
-                      {index + 1}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-white text-sm">{suggestion}</p>
-                    </div>
+              {analysisResults.categories.map((category, index) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-background rounded-md">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-text-primary">
+                      {category.name}
+                    </span>
+                    {category.issues > 0 && (
+                      <Badge variant="warning">
+                        {category.issues} issues
+                      </Badge>
+                    )}
+                  </div>
+                  <div className={`text-sm font-semibold ${getScoreColor(category.score)}`}>
+                    {category.score}%
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
-            <button className="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:shadow-lg transition-all duration-200">
+          {/* Suggestions */}
+          <div>
+            <h4 className="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              Improvement Suggestions
+            </h4>
+            <div className="space-y-2">
+              {analysisResults.suggestions.map((suggestion, index) => (
+                <div key={index} className="flex items-start gap-3 p-3 bg-background rounded-md">
+                  <AlertTriangle className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+                  <span className="text-sm text-text-secondary">{suggestion}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Compliance Status */}
+          <div>
+            <h4 className="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
+              <CheckCircle className="w-5 h-5" />
+              Compliance Status
+            </h4>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="text-center p-3 bg-background rounded-md">
+                <Badge variant="ok" className="mb-2">WCAG {analysisResults.compliance.wcag}</Badge>
+                <p className="text-xs text-text-secondary">Accessibility</p>
+              </div>
+              <div className="text-center p-3 bg-background rounded-md">
+                <Badge variant="ok" className="mb-2">{analysisResults.compliance.fintech}</Badge>
+                <p className="text-xs text-text-secondary">Fintech</p>
+              </div>
+              <div className="text-center p-3 bg-background rounded-md">
+                <Badge variant="ok" className="mb-2">{analysisResults.compliance.gdpr}</Badge>
+                <p className="text-xs text-text-secondary">GDPR</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <Button
+              variant="primary"
+              className="flex-1"
+              onClick={() => {
+                // Apply suggestions automatically
+                onClose()
+              }}
+            >
               Apply Suggestions
-            </button>
-            <button className="flex-1 px-4 py-3 bg-white/10 border border-white/20 text-white rounded-lg hover:bg-white/20 transition-all duration-200">
-              Export Report
-            </button>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onClose}
+            >
+              Close
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      )}
+    </Dialog>
+  )
+}
 
-export default AIReviewModal;
+export default AIReviewModal

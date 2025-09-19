@@ -1,40 +1,37 @@
-import React, { useState } from 'react';
-import { X, Copy, Download, Check } from 'lucide-react';
+import React, { useState } from 'react'
+import Dialog from './ui/Dialog'
+import Button from './ui/Button'
+import { Code, Copy, Download, Check } from 'lucide-react'
 
-const CodeExportModal = ({ isOpen, onClose, design }) => {
-  const [selectedFramework, setSelectedFramework] = useState('react-native');
-  const [copied, setCopied] = useState(false);
-
-  if (!isOpen) return null;
+function CodeExportModal({ design, isOpen, onClose }) {
+  const [selectedFramework, setSelectedFramework] = useState('react-native')
+  const [copied, setCopied] = useState(false)
 
   const frameworks = [
-    { id: 'react-native', label: 'React Native', icon: '⚛️' },
-    { id: 'react', label: 'React Web', icon: '⚛️' },
-    { id: 'flutter', label: 'Flutter', icon: '🎯' },
-    { id: 'swift', label: 'Swift UI', icon: '🍎' }
-  ];
+    { id: 'react-native', name: 'React Native', icon: '⚛️' },
+    { id: 'flutter', name: 'Flutter', icon: '🎯' },
+    { id: 'react', name: 'React Web', icon: '🌐' },
+    { id: 'swift', name: 'Swift UI', icon: '🍎' },
+  ]
 
-  const getCodeExample = () => {
-    switch (selectedFramework) {
-      case 'react-native':
-        return `import React from 'react';
+  const generatedCode = `import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
-const ${design.name.replace(/\s+/g, '')}Screen = () => {
+const ${design?.name?.replace(/\s+/g, '')}Screen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Welcome</Text>
-        <Text style={styles.subtitle}>Your banking dashboard</Text>
+        <Text style={styles.title}>Welcome Back</Text>
+        <Text style={styles.subtitle}>Sign in to your account</Text>
       </View>
       
-      <View style={styles.content}>
+      <View style={styles.form}>
         <TouchableOpacity style={styles.primaryButton}>
-          <Text style={styles.buttonText}>View Balance</Text>
+          <Text style={styles.buttonText}>Sign In</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Transfer Money</Text>
+          <Text style={styles.secondaryButtonText}>Create Account</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -44,208 +41,181 @@ const ${design.name.replace(/\s+/g, '')}Screen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
-    padding: 20,
+    backgroundColor: '#ffffff',
+    padding: 24,
   },
   header: {
     marginBottom: 32,
+    paddingTop: 60,
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#1e293b',
+    color: '#1a1a1a',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#666666',
   },
-  content: {
+  form: {
     flex: 1,
+    justifyContent: 'center',
+    gap: 16,
   },
   primaryButton: {
     backgroundColor: '#3b82f6',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+    padding: 16,
     borderRadius: 12,
-    marginBottom: 16,
+    alignItems: 'center',
   },
   buttonText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    textAlign: 'center',
   },
   secondaryButton: {
-    backgroundColor: 'transparent',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#d1d5db',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
   },
   secondaryButtonText: {
     color: '#374151',
     fontSize: 16,
     fontWeight: '600',
-    textAlign: 'center',
   },
 });
 
-export default ${design.name.replace(/\s+/g, '')}Screen;`;
-
-      case 'react':
-        return `import React from 'react';
-
-const ${design.name.replace(/\s+/g, '')}Component = () => {
-  return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-md mx-auto">
-        <header className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Welcome
-          </h1>
-          <p className="text-gray-600">Your banking dashboard</p>
-        </header>
-        
-        <main className="space-y-4">
-          <button className="w-full bg-blue-500 text-white font-semibold py-4 px-6 rounded-xl hover:bg-blue-600 transition-colors">
-            View Balance
-          </button>
-          
-          <button className="w-full border border-gray-300 text-gray-700 font-semibold py-4 px-6 rounded-xl hover:bg-gray-50 transition-colors">
-            Transfer Money
-          </button>
-        </main>
-      </div>
-    </div>
-  );
-};
-
-export default ${design.name.replace(/\s+/g, '')}Component;`;
-
-      default:
-        return `// Code generation for ${selectedFramework} coming soon...`;
-    }
-  };
+export default ${design?.name?.replace(/\s+/g, '')}Screen;`
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(getCodeExample());
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(generatedCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch (err) {
-      console.error('Failed to copy:', err);
+      console.error('Failed to copy:', err)
     }
-  };
+  }
 
   const handleDownload = () => {
-    const code = getCodeExample();
-    const filename = `${design.name.replace(/\s+/g, '')}.${selectedFramework === 'react-native' || selectedFramework === 'react' ? 'jsx' : 'txt'}`;
-    
-    const blob = new Blob([code], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
+    const element = document.createElement('a')
+    const file = new Blob([generatedCode], { type: 'text/plain' })
+    element.href = URL.createObjectURL(file)
+    element.download = `${design?.name?.replace(/\s+/g, '') || 'Component'}.${selectedFramework === 'flutter' ? 'dart' : 'jsx'}`
+    document.body.appendChild(element)
+    element.click()
+    document.body.removeChild(element)
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      
-      <div className="relative bg-white/10 backdrop-blur-md rounded-xl border border-white/20 w-full max-w-4xl max-h-[90vh] flex flex-col animate-fade-in">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/20">
-          <div>
-            <h2 className="text-xl font-bold text-white">Export Code</h2>
-            <p className="text-white/70">{design.name}</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5 text-white" />
-          </button>
-        </div>
-
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Export Code"
+      className="max-w-4xl"
+    >
+      <div className="space-y-6">
         {/* Framework Selection */}
-        <div className="p-6 border-b border-white/20">
-          <div className="flex flex-wrap gap-2">
+        <div>
+          <h4 className="text-lg font-semibold text-text-primary mb-4">Choose Framework</h4>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {frameworks.map((framework) => (
               <button
                 key={framework.id}
                 onClick={() => setSelectedFramework(framework.id)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm transition-colors ${
+                className={`p-4 rounded-lg border-2 transition-all ${
                   selectedFramework === framework.id
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white'
-                    : 'bg-white/10 text-white/70 hover:bg-white/20'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border hover:border-primary/50'
                 }`}
               >
-                <span>{framework.icon}</span>
-                <span>{framework.label}</span>
+                <div className="text-2xl mb-2">{framework.icon}</div>
+                <div className="text-sm font-medium text-text-primary">{framework.name}</div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Code Editor */}
-        <div className="flex-1 p-6 overflow-hidden">
-          <div className="h-full bg-gray-900 rounded-lg overflow-hidden">
-            <div className="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span className="ml-3 text-gray-300 text-sm">
-                  {design.name.replace(/\s+/g, '')}.{selectedFramework === 'react-native' || selectedFramework === 'react' ? 'jsx' : 'txt'}
-                </span>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={handleCopy}
-                  className="flex items-center space-x-2 px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-white text-sm transition-colors"
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copied ? 'Copied!' : 'Copy'}</span>
-                </button>
-              </div>
+        {/* Code Preview */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-lg font-semibold text-text-primary flex items-center gap-2">
+              <Code className="w-5 h-5" />
+              Generated Code
+            </h4>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopy}
+                className="flex items-center gap-2"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied!' : 'Copy'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDownload}
+                className="flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Download
+              </Button>
             </div>
-            
-            <div className="h-96 overflow-y-auto">
-              <pre className="p-4 text-sm text-gray-300 font-mono leading-relaxed">
-                <code>{getCodeExample()}</code>
-              </pre>
-            </div>
+          </div>
+          
+          <div className="bg-gray-900 rounded-lg p-4 max-h-96 overflow-y-auto">
+            <pre className="text-sm text-gray-100 font-mono">
+              <code>{generatedCode}</code>
+            </pre>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-white/20">
-          <div className="text-white/70 text-sm">
-            Production-ready code generated from your design
+        {/* Export Options */}
+        <div className="bg-background rounded-lg p-4">
+          <h5 className="font-semibold text-text-primary mb-3">Export Options</h5>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" defaultChecked className="rounded" />
+              <span className="text-sm text-text-secondary">Include styling</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" defaultChecked className="rounded" />
+              <span className="text-sm text-text-secondary">Generate TypeScript types</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" className="rounded" />
+              <span className="text-sm text-text-secondary">Include accessibility props</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" className="rounded" />
+              <span className="text-sm text-text-secondary">Add comments</span>
+            </label>
           </div>
-          <div className="flex space-x-3">
-            <button
-              onClick={handleDownload}
-              className="flex items-center space-x-2 px-4 py-2 bg-white/10 border border-white/20 text-white rounded-lg hover:bg-white/20 transition-all duration-200"
-            >
-              <Download size={16} />
-              <span>Download</span>
-            </button>
-            <button className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:shadow-lg transition-all duration-200">
-              Generate Full Project
-            </button>
-          </div>
+        </div>
+
+        <div className="flex gap-3 pt-4">
+          <Button
+            variant="primary"
+            className="flex-1"
+            onClick={handleDownload}
+          >
+            Export & Download
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onClose}
+          >
+            Close
+          </Button>
         </div>
       </div>
-    </div>
-  );
-};
+    </Dialog>
+  )
+}
 
-export default CodeExportModal;
+export default CodeExportModal

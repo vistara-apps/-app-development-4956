@@ -1,45 +1,29 @@
-import React, { useState } from 'react';
-import Sidebar from './components/Sidebar';
-import Dashboard from './components/Dashboard';
-import ProjectView from './components/ProjectView';
-import MarketplaceView from './components/MarketplaceView';
-import { ProjectProvider } from './contexts/ProjectContext';
+import React from 'react'
+import { Routes, Route } from 'react-router-dom'
+import { AppProvider } from './context/AppContext'
+import AppShell from './components/layout/AppShell'
+import Dashboard from './pages/Dashboard'
+import Projects from './pages/Projects'
+import ProjectDetail from './pages/ProjectDetail'
+import Marketplace from './pages/Marketplace'
+import Settings from './pages/Settings'
 
 function App() {
-  const [currentView, setCurrentView] = useState('dashboard');
-  const [selectedProject, setSelectedProject] = useState(null);
-
-  const renderView = () => {
-    switch (currentView) {
-      case 'dashboard':
-        return <Dashboard onProjectSelect={(project) => {
-          setSelectedProject(project);
-          setCurrentView('project');
-        }} />;
-      case 'project':
-        return <ProjectView project={selectedProject} onBack={() => setCurrentView('dashboard')} />;
-      case 'marketplace':
-        return <MarketplaceView />;
-      default:
-        return <Dashboard onProjectSelect={(project) => {
-          setSelectedProject(project);
-          setCurrentView('project');
-        }} />;
-    }
-  };
-
   return (
-    <ProjectProvider>
-      <div className="min-h-screen gradient-mesh">
-        <div className="flex">
-          <Sidebar currentView={currentView} onViewChange={setCurrentView} />
-          <main className="flex-1 ml-0 lg:ml-64">
-            {renderView()}
-          </main>
-        </div>
+    <AppProvider>
+      <div className="min-h-screen bg-background">
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:id" element={<ProjectDetail />} />
+            <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/settings" element={<Settings />} />
+          </Routes>
+        </AppShell>
       </div>
-    </ProjectProvider>
-  );
+    </AppProvider>
+  )
 }
 
-export default App;
+export default App

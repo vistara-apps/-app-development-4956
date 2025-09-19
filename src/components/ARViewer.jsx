@@ -1,173 +1,160 @@
-import React, { useState } from 'react';
-import { X, RotateCw, ZoomIn, ZoomOut, Move, Download } from 'lucide-react';
+import React, { useState } from 'react'
+import { useApp } from '../context/AppContext'
+import Dialog from './ui/Dialog'
+import Button from './ui/Button'
+import { Eye, Upload, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 
-const ARViewer = ({ isOpen, onClose, design }) => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [viewMode, setViewMode] = useState('phone');
+function ARViewer({ design, isOpen, onClose }) {
+  const { dispatch } = useApp()
+  const [arState, setArState] = useState('preview') // preview, uploading, viewing
+  const [selectedAsset, setSelectedAsset] = useState(null)
 
-  React.useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => setIsLoading(false), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
+  const mockAssets = [
+    { id: 1, name: 'iPhone 14 Pro', type: 'device', preview: '📱' },
+    { id: 2, name: 'Credit Card', type: 'object', preview: '💳' },
+    { id: 3, name: 'Office Desk', type: 'environment', preview: '🏢' },
+  ]
 
-  if (!isOpen) return null;
-
-  const viewModes = [
-    { id: 'phone', label: 'Phone', icon: '📱' },
-    { id: 'tablet', label: 'Tablet', icon: '📱' },
-    { id: 'desktop', label: 'Desktop', icon: '💻' },
-    { id: 'watch', label: 'Watch', icon: '⌚' }
-  ];
+  const handleAssetUpload = () => {
+    setArState('uploading')
+    // Simulate upload
+    setTimeout(() => {
+      setArState('viewing')
+      dispatch({ type: 'TOGGLE_AR_PREVIEW' })
+    }, 2000)
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
-      
-      <div className="relative bg-white/10 backdrop-blur-md rounded-xl border border-white/20 w-full max-w-5xl h-[90vh] flex flex-col animate-fade-in">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/20">
-          <div>
-            <h2 className="text-xl font-bold text-white">AR Preview</h2>
-            <p className="text-white/70">{design.name}</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5 text-white" />
-          </button>
-        </div>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="AR Preview"
+      className="max-w-4xl"
+    >
+      <div className="space-y-6">
+        {arState === 'preview' && (
+          <>
+            <div className="bg-gradient-to-br from-primary/20 to-accent/20 rounded-lg p-8 text-center">
+              <Eye className="w-16 h-16 mx-auto text-primary mb-4" />
+              <h3 className="text-xl font-semibold text-text-primary mb-2">
+                AR Preview for {design?.name}
+              </h3>
+              <p className="text-text-secondary mb-6">
+                Upload a 3D asset or choose from our library to preview your design in AR
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                {mockAssets.map((asset) => (
+                  <button
+                    key={asset.id}
+                    onClick={() => setSelectedAsset(asset)}
+                    className={`p-4 rounded-lg border-2 transition-all ${
+                      selectedAsset?.id === asset.id
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="text-3xl mb-2">{asset.preview}</div>
+                    <div className="text-sm font-medium text-text-primary">{asset.name}</div>
+                    <div className="text-xs text-text-secondary">{asset.type}</div>
+                  </button>
+                ))}
+              </div>
 
-        {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between p-4 border-b border-white/20 gap-4">
-          <div className="flex items-center space-x-2">
-            {viewModes.map((mode) => (
-              <button
-                key={mode.id}
-                onClick={() => setViewMode(mode.id)}
-                className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                  viewMode === mode.id
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white'
-                    : 'bg-white/10 text-white/70 hover:bg-white/20'
-                }`}
-              >
-                <span>{mode.icon}</span>
-                <span>{mode.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
-              <RotateCw className="w-4 h-4 text-white" />
-            </button>
-            <button className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
-              <ZoomIn className="w-4 h-4 text-white" />
-            </button>
-            <button className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
-              <ZoomOut className="w-4 h-4 text-white" />
-            </button>
-            <button className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
-              <Move className="w-4 h-4 text-white" />
-            </button>
-          </div>
-        </div>
-
-        {/* AR Viewer */}
-        <div className="flex-1 flex items-center justify-center p-6">
-          {isLoading ? (
-            <div className="text-center">
-              <div className="w-16 h-16 border-4 border-white/20 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>
-              <div className="text-white text-lg">Loading AR Environment...</div>
-              <div className="text-white/70 text-sm">Preparing 3D assets and scene</div>
-            </div>
-          ) : (
-            <div className="relative w-full h-full bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg overflow-hidden">
-              {/* Simulated AR Environment */}
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-purple-600/20">
-                {/* Device Frame */}
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                  {viewMode === 'phone' && (
-                    <div className="w-48 h-96 bg-gray-900 rounded-3xl p-2 shadow-2xl">
-                      <div className="w-full h-full bg-white rounded-2xl overflow-hidden relative">
-                        {/* Mock Design Preview */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-blue-100 to-purple-100">
-                          <div className="p-4">
-                            <div className="h-8 bg-blue-500 rounded mb-4"></div>
-                            <div className="space-y-2">
-                              <div className="h-4 bg-gray-300 rounded w-3/4"></div>
-                              <div className="h-4 bg-gray-300 rounded w-1/2"></div>
-                              <div className="h-4 bg-gray-300 rounded w-2/3"></div>
-                            </div>
-                            <div className="mt-6 space-y-3">
-                              <div className="h-16 bg-white rounded-lg shadow"></div>
-                              <div className="h-16 bg-white rounded-lg shadow"></div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {viewMode === 'tablet' && (
-                    <div className="w-64 h-48 bg-gray-900 rounded-2xl p-2 shadow-2xl">
-                      <div className="w-full h-full bg-white rounded-xl overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-blue-100 to-purple-100">
-                          <div className="p-6">
-                            <div className="h-8 bg-blue-500 rounded mb-6"></div>
-                            <div className="grid grid-cols-2 gap-4">
-                              <div className="space-y-2">
-                                <div className="h-4 bg-gray-300 rounded"></div>
-                                <div className="h-4 bg-gray-300 rounded w-3/4"></div>
-                              </div>
-                              <div className="h-20 bg-white rounded-lg shadow"></div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* AR Overlays */}
-                <div className="absolute top-20 left-20 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg">
-                  <div className="text-xs text-gray-800">Design Metrics</div>
-                  <div className="text-lg font-bold text-blue-600">8.5/10</div>
-                </div>
-
-                <div className="absolute bottom-20 right-20 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg">
-                  <div className="text-xs text-gray-800">Accessibility</div>
-                  <div className="text-lg font-bold text-green-600">✓ WCAG</div>
-                </div>
-
-                {/* Floating Elements */}
-                <div className="absolute top-32 right-32 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                <div className="absolute bottom-32 left-32 w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
+              <div className="flex gap-3 justify-center">
+                <Button
+                  variant="primary"
+                  onClick={handleAssetUpload}
+                  disabled={!selectedAsset}
+                >
+                  Start AR Preview
+                </Button>
+                <Button variant="outline">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload 3D Asset
+                </Button>
               </div>
             </div>
-          )}
-        </div>
+          </>
+        )}
 
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-white/20">
-          <div className="text-white/70 text-sm">
-            Use controls above to navigate the AR environment
+        {arState === 'uploading' && (
+          <div className="text-center py-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+              <Eye className="w-8 h-8 text-primary animate-pulse" />
+            </div>
+            <h3 className="text-lg font-semibold text-text-primary mb-2">
+              Preparing AR Environment
+            </h3>
+            <p className="text-text-secondary">
+              Setting up {selectedAsset?.name} for AR preview...
+            </p>
           </div>
-          <div className="flex space-x-3">
-            <button className="flex items-center space-x-2 px-4 py-2 bg-white/10 border border-white/20 text-white rounded-lg hover:bg-white/20 transition-all duration-200">
-              <Download size={16} />
-              <span>Save View</span>
-            </button>
-            <button className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:shadow-lg transition-all duration-200">
-              Share AR Link
-            </button>
+        )}
+
+        {arState === 'viewing' && (
+          <div className="space-y-4">
+            {/* AR Viewport Simulation */}
+            <div className="relative bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 rounded-lg overflow-hidden h-96">
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="bg-surface/90 backdrop-blur rounded-lg p-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-transform">
+                  <div className="w-64 h-96 bg-gradient-to-b from-gray-100 to-gray-200 rounded-[2rem] p-4 relative">
+                    {/* Simulated phone screen */}
+                    <div className="w-full h-full bg-white rounded-[1.5rem] p-4 shadow-inner">
+                      <div className="text-center space-y-4">
+                        <div className="w-full h-8 bg-primary rounded-md"></div>
+                        <div className="space-y-2">
+                          <div className="w-3/4 h-4 bg-background rounded mx-auto"></div>
+                          <div className="w-1/2 h-4 bg-background rounded mx-auto"></div>
+                        </div>
+                        <div className="w-full h-32 bg-accent/20 rounded-md flex items-center justify-center">
+                          <span className="text-accent text-xs">{design?.name}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="h-12 bg-background rounded"></div>
+                          <div className="h-12 bg-background rounded"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* AR Controls */}
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
+                <Button variant="outline" size="sm">
+                  <RotateCcw className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="sm">
+                  <ZoomOut className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="sm">
+                  <ZoomIn className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center">
+              <div>
+                <h4 className="font-semibold text-text-primary">AR Preview Active</h4>
+                <p className="text-sm text-text-secondary">
+                  Viewing {design?.name} on {selectedAsset?.name}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm">
+                  Take Screenshot
+                </Button>
+                <Button variant="outline" size="sm">
+                  Share Preview
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
-    </div>
-  );
-};
+    </Dialog>
+  )
+}
 
-export default ARViewer;
+export default ARViewer
